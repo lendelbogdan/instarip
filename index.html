@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstaRip — Instagram Video Downloader</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #f5f0e8;
+  --ink: #1a1208;
+  --card: #ffffff;
+  --accent: #e8390e;
+  --muted: #9a8f80;
+  --border: #e0d8cc;
+  --success: #1a7a4a;
+  --err: #c0392b;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(232,57,14,0.06) 0%, transparent 50%),
+    radial-gradient(circle at 90% 80%, rgba(255,140,66,0.08) 0%, transparent 50%);
+}
+.wrap { max-width: 700px; margin: 0 auto; padding: 0 24px 80px; }
+
+header {
+  padding: 60px 0 48px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  border-bottom: 1.5px solid var(--border);
+  margin-bottom: 48px;
+  animation: rise 0.6s ease both;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon {
+  width: 46px; height: 46px;
+  background: var(--ink); border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-icon svg { width: 24px; height: 24px; stroke: white; }
+.brand-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.5px; }
+.brand-name span { color: var(--accent); }
+.tagline { font-size: 12px; color: var(--muted); text-align: right; line-height: 1.6; }
+
+.hero { margin-bottom: 36px; animation: rise 0.6s ease 0.05s both; }
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(40px, 8vw, 68px);
+  font-weight: 800; line-height: 1; letter-spacing: -2px;
+}
+.hero h1 em {
+  font-style: normal; color: var(--accent);
+  text-decoration: underline; text-underline-offset: 4px;
+  text-decoration-color: rgba(232,57,14,0.3);
+}
+.hero p { margin-top: 12px; font-size: 15px; color: var(--muted); font-weight: 300; }
+
+.input-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 20px; padding: 26px;
+  box-shadow: 0 4px 24px rgba(26,18,8,0.06);
+  animation: rise 0.6s ease 0.1s both;
+  margin-bottom: 12px;
+}
+.input-label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.input-group { display: flex; gap: 10px; }
+.url-input {
+  flex: 1; padding: 14px 18px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 12px; font-family: 'Instrument Sans', sans-serif;
+  font-size: 14px; color: var(--ink); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.url-input::placeholder { color: var(--muted); }
+.url-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,57,14,0.1); }
+
+.go-btn {
+  padding: 14px 26px; background: var(--ink); color: var(--bg);
+  border: none; border-radius: 12px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: background 0.2s, transform 0.1s;
+  position: relative; overflow: hidden; white-space: nowrap;
+}
+.go-btn:hover { background: var(--accent); }
+.go-btn:active { transform: scale(0.97); }
+.go-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.go-btn .btn-inner { display: flex; align-items: center; gap: 7px; transition: opacity 0.2s; }
+.go-btn.loading .btn-inner { opacity: 0; }
+.go-btn .loader { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
+.go-btn.loading .loader { opacity: 1; }
+.ring { width: 18px; height: 18px; border: 2px solid rgba(245,240,232,0.3); border-top-color: var(--bg); border-radius: 50%; animation: spin 0.65s linear infinite; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.pill { font-size: 11px; font-weight: 500; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px; }
+
+.status { display: none; padding: 13px 18px; border-radius: 12px; font-size: 13px; font-weight: 500; margin-bottom: 14px; animation: rise 0.3s ease both; }
+.status.err { background: rgba(192,57,43,0.08); border: 1px solid rgba(192,57,43,0.2); color: var(--err); }
+.status.ok  { background: rgba(26,122,74,0.08);  border: 1px solid rgba(26,122,74,0.2);  color: var(--success); }
+.status.info{ background: rgba(26,18,8,0.04);    border: 1px solid var(--border);         color: var(--muted); }
+
+.result-card {
+  display: none; background: var(--card);
+  border: 1.5px solid var(--border); border-radius: 20px;
+  overflow: hidden; box-shadow: 0 4px 24px rgba(26,18,8,0.06);
+  animation: rise 0.4s cubic-bezier(0.16,1,0.3,1) both;
+  margin-bottom: 12px;
+}
+.media-wrap { background: #111; display: flex; align-items: center; justify-content: center; min-height: 180px; max-height: 420px; overflow: hidden; }
+.media-wrap video, .media-wrap img { width: 100%; max-height: 420px; object-fit: contain; display: block; }
+.result-body { padding: 22px; }
+.result-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-meta { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+.dl-btns { display: flex; flex-direction: column; gap: 8px; }
+.dl-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 18px; border-radius: 12px; text-decoration: none;
+  font-size: 14px; font-weight: 500; transition: transform 0.15s, box-shadow 0.15s;
+  cursor: pointer; border: none; font-family: 'Instrument Sans', sans-serif; width: 100%;
+}
+.dl-btn:hover { transform: translateY(-1px); }
+.dl-btn.primary { background: var(--ink); color: var(--bg); box-shadow: 0 3px 12px rgba(26,18,8,0.15); }
+.dl-btn.primary:hover { background: var(--accent); box-shadow: 0 6px 20px rgba(232,57,14,0.25); }
+.dl-btn.secondary { background: var(--bg); color: var(--ink); border: 1.5px solid var(--border); }
+.dl-left { display: flex; align-items: center; gap: 10px; }
+.dl-left svg { width: 16px; height: 16px; flex-shrink: 0; }
+.quality-badge { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,0.15); }
+.dl-btn.secondary .quality-badge { background: rgba(26,18,8,0.07); }
+
+.how { margin-top: 48px; animation: rise 0.6s ease 0.2s both; }
+.section-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.step { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+.step-n { font-family: 'Syne', sans-serif; font-size: 34px; font-weight: 800; color: var(--accent); opacity: 0.6; line-height: 1; margin-bottom: 8px; }
+.step p { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); line-height: 1.7; text-align: center; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin  { to { transform: rotate(360deg); } }
+
+@media (max-width: 520px) {
+  header { grid-template-columns: 1fr; gap: 12px; }
+  .tagline { text-align: left; }
+  .input-group { flex-direction: column; }
+  .steps { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5"/>
+          <circle cx="12" cy="12" r="4"/>
+          <circle cx="17.5" cy="6.5" r="1.2" fill="white" stroke="none"/>
+        </svg>
+      </div>
+      <div class="brand-name">Insta<span>Rip</span></div>
+    </div>
+    <div class="tagline">Free · No login required<br>Works for everyone</div>
+  </header>
+
+  <div class="hero">
+    <h1>Download any<br>Instagram <em>video</em><br>instantly.</h1>
+    <p>Paste a Reel, Post or Story link — get a direct MP4 download. No account needed.</p>
+  </div>
+
+  <div class="input-card">
+    <div class="input-label">Instagram URL</div>
+    <div class="input-group">
+      <input type="url" class="url-input" id="urlInput" placeholder="https://www.instagram.com/reel/…" autocomplete="off" spellcheck="false"/>
+      <button class="go-btn" id="goBtn" onclick="fetchVideo()">
+        <span class="btn-inner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download
+        </span>
+        <span class="loader"><span class="ring"></span></span>
+      </button>
+    </div>
+    <div class="pills">
+      <span class="pill">📹 Reels</span>
+      <span class="pill">🖼️ Posts</span>
+      <span class="pill">✨ Stories</span>
+      <span class="pill">🎵 Audio included</span>
+      <span class="pill">📱 MP4</span>
+    </div>
+  </div>
+
+  <div class="status" id="statusMsg"></div>
+
+  <div class="result-card" id="resultCard">
+    <div class="media-wrap" id="mediaWrap"></div>
+    <div class="result-body">
+      <div class="result-title" id="rTitle">Instagram Video</div>
+      <div class="result-meta" id="rMeta"></div>
+      <div class="dl-btns" id="dlBtns"></div>
+    </div>
+  </div>
+
+  <div class="how">
+    <div class="section-title">How it works</div>
+    <div class="steps">
+      <div class="step"><div class="step-n">01</div><p>Copy any public Instagram Reel, Post or Story URL</p></div>
+      <div class="step"><div class="step-n">02</div><p>Paste it above and click Download</p></div>
+      <div class="step"><div class="step-n">03</div><p>Save the MP4 directly to your device</p></div>
+    </div>
+  </div>
+
+  <footer>
+    InstaRip is not affiliated with Instagram or Meta. For personal use only.<br>
+    Only works with <strong>public</strong> accounts. Respect creators' rights.
+  </footer>
+</div>
+
+<script>
+function setStatus(type, msg) {
+  const el = document.getElementById('statusMsg');
+  el.className = 'status ' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function clearStatus() { document.getElementById('statusMsg').style.display = 'none'; }
+
+async function fetchVideo() {
+  const raw = document.getElementById('urlInput').value.trim();
+  const btn = document.getElementById('goBtn');
+  const resultCard = document.getElementById('resultCard');
+
+  resultCard.style.display = 'none';
+  clearStatus();
+
+  if (!raw) { setStatus('err', '⚠️ Paste an Instagram URL first.'); return; }
+  if (!raw.includes('instagram.com')) { setStatus('err', '⚠️ That doesn\'t look like an Instagram URL.'); return; }
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  setStatus('info', '⏳ Fetching video…');
+
+  try {
+    const res = await fetch('/api/download?url=' + encodeURIComponent(raw));
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      setStatus('err', '❌ ' + (data.error || 'Could not retrieve video. Make sure the post is public.'));
+      return;
+    }
+
+    clearStatus();
+    setStatus('ok', '✅ Video found! Preview and download below.');
+
+    // Media element
+    const wrap = document.getElementById('mediaWrap');
+    wrap.innerHTML = '';
+    const vid = document.createElement('video');
+    vid.src = data.videoUrl;
+    vid.controls = true;
+    vid.preload = 'metadata';
+    if (data.thumb) vid.poster = data.thumb;
+    wrap.appendChild(vid);
+
+    document.getElementById('rTitle').textContent = data.title || 'Instagram Video';
+    document.getElementById('rMeta').textContent = [data.author ? '@' + data.author : '', data.type].filter(Boolean).join(' · ');
+
+    // Download button
+    const btns = document.getElementById('dlBtns');
+    btns.innerHTML = '';
+    const a = document.createElement('a');
+    a.href = data.videoUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.className = 'dl-btn primary';
+    a.innerHTML = `
+      <span class="dl-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download MP4 Video
+      </span>
+      <span class="quality-badge">HD</span>`;
+    btns.appendChild(a);
+
+    resultCard.style.display = 'block';
+  } catch (e) {
+    setStatus('err', '❌ Network error. Please try again.');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') fetchVideo();
+});
+</script>
+</body>
+</html>
